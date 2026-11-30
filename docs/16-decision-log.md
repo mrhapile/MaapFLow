@@ -11,6 +11,7 @@
 | ADR-005 | Support Wispr dictation and a direct speech API through one pipeline. |
 | ADR-006 | Custom MaapFlow branding; semantic tokens until assets are approved. |
 | ADR-007 | Decimal arithmetic, immutable submitted revisions, independent approval, CSV export. |
+| ADR-008 | Phase 1 authenticated database access uses request-scoped Supabase SSR/PostgREST clients so the caller JWT is evaluated by RLS; Drizzle is not part of the MVP request path. |
 
 ## Reconciled conflicts
 
@@ -23,9 +24,10 @@ Earlier FastAPI/Python proposals are superseded by ADR-002. Earlier Wispr-only w
 | B01 | Direct speech provider and API access | Direct microphone path cannot be built or costed. |
 | B02 | Audio consent, retention, deletion, formats, limits | Required before audio storage/processing. |
 | B03 | LLM provider/model, data handling, budget | Determines accuracy, privacy, and operating cost. |
-| B04 | Supabase project, RLS policy review, seed accounts | Required for secure implementation. |
+| B04 | Provision engineer/reviewer Auth users, project memberships, and development project/location/BOQ rows | Required before the live sign-in and capture flow can be exercised. The project, publishable-key config, schema, grants, and RLS are in place. |
 | B05 | Custom brand assets/tokens | Blocks final visual approval. |
 | B06 | Rounding, sensible limits, and ruleset version | Needed for unambiguous quantity acceptance. |
 | B07 | Hosting and hackathon constraints | Determines deployment and permitted services. |
+
 
 No blocker permits a silent fallback or a misleading demo claim.

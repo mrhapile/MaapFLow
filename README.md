@@ -20,4 +20,17 @@ Read the documents in numerical order in [`docs/`](docs/). The decision log is t
 
 ## Delivery status
 
-This package is documentation only. No application repository was available at packaging time, so no claims are made about implementation, integrations, or deployment.
+Phase 1 application code is implemented and the initial schema is applied to the connected Supabase development project. The app uses the project publishable key locally, and all six public tables have RLS enabled. Test, lint, and typecheck status is tracked below; direct speech and LLM extraction remain disabled pending the decisions in the decision log.
+
+## Local development
+
+1. This checkout has the connected project URL and publishable key in ignored `.env.local`. For another environment, obtain its project URL and publishable key from Supabase; never use a secret/service-role key in this application.
+2. The initial schema and security/index migrations are applied to the connected development project. For a new development project, apply the migrations under `supabase/migrations/` in filename order.
+3. For local development only, create local Auth users (`engineer@maapflow.local` and `reviewer@maapflow.local`) and manually apply `supabase/seed.local.sql`. No credentials are included; never apply this fixture to production.
+4. Install dependencies with `npm install`, then run `npm run dev`.
+
+Direct speech transcription and LLM extraction are intentionally disabled. Wispr is supported as dictation into the editable transcript box; the app does not call a Wispr API. See the open blockers in `docs/16-decision-log.md`.
+
+## Current implementation status
+
+The Phase 1 app, parser, authenticated selection/capture endpoints, RLS migrations, and disabled provider boundaries are present. Lint, typecheck, 17 unit tests, and production build pass. The connected database has no Auth users, project memberships, or project/location/BOQ rows yet, so live sign-in and persisted capture still need the development accounts/context to be provisioned.

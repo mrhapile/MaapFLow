@@ -9,4 +9,4 @@ Browser -> Next.js UI -> route handlers -> domain services -> PostgreSQL
                          |-> speech adapter / extraction adapter
 ```
 
-The browser is never authoritative for permissions, approval, or quantity. Provider secrets remain server-side. AI/speech calls occur outside database transactions. Database access uses PostgreSQL with Drizzle ORM, Zod contracts, decimal.js calculations, and Supabase RLS as defence in depth.
+The browser is never authoritative for permissions, approval, or quantity. Provider secrets remain server-side. AI/speech calls occur outside database transactions. For authenticated Phase 1 reads and writes, route handlers use request-scoped Supabase SSR/PostgREST clients so the caller JWT reaches PostgreSQL RLS. Drizzle is not used in the MVP data path. Zod validates requests, and deterministic domain services own extraction validation and calculations. Provider calls remain behind server-side adapter interfaces.
