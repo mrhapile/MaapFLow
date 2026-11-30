@@ -13,20 +13,24 @@
 | ADR-007 | Decimal arithmetic, immutable submitted revisions, independent approval, CSV export. |
 | ADR-008 | Phase 1 authenticated database access uses request-scoped Supabase SSR/PostgREST clients so the caller JWT is evaluated by RLS; Drizzle is not part of the MVP request path. |
 
+| ADR-009 | Direct speech uses OpenAI file transcription with gpt-transcribe. Require explicit consent before each recording. English and Hinglish are supported targets. Record up to 30 seconds in the browser and accept up to 2 MiB of 16 kHz mono PCM WAV. The browser converts its WebM/Opus or MP4 recording before upload. MaapFlow sends the recording for transcription and does not persist audio. Provider handling follows the API project’s data controls. |
+| ADR-010 | Constrained extraction uses OpenAI gpt-4o-mini with strict structured output, one request per opted-in unresolved capture, a 10,000-character transcript limit, and a 350-token response cap. Configure live adapters only in an approved API project with an operator-set budget. Default both providers to off. |
+| ADR-011 | Ruleset rcc-slab-v1 supports m, cm, mm, ft, and in. Require positive values with up to 12 integer and 12 fractional digits, lengths and widths up to 1,000 m, and thickness up to 10 m. Store entered inputs and provenance. Return exact volume with separate display rounding to three decimal places, half up. |
+
 ## Reconciled conflicts
 
 Earlier FastAPI/Python proposals are superseded by ADR-002. Earlier Wispr-only wording is superseded by ADR-005. Earlier suggested industrial palette is superseded by ADR-006. No proposal authorizes AI to approve or certify work.
 
-## Open blockers
+## Blocker status
 
 | ID | Blocker | Why it matters |
 |---|---|---|
-| B01 | Direct speech provider and API access | Direct microphone path cannot be built or costed. |
-| B02 | Audio consent, retention, deletion, formats, limits | Required before audio storage/processing. |
-| B03 | LLM provider/model, data handling, budget | Determines accuracy, privacy, and operating cost. |
-| B04 | Provision engineer/reviewer Auth users, project memberships, and development project/location/BOQ rows | Required before the live sign-in and capture flow can be exercised. The project, publishable-key config, schema, grants, and RLS are in place. |
+| B01 | Enable and smoke-test live speech | ADR-009 records the provider and recording policy. A server-side API key and a successful live test are pending. |
+| B02 | Closed by ADR-009 | Explicit consent, audio handling, format, duration, and upload limits are specified. |
+| B03 | Enable and smoke-test live LLM extraction | ADR-010 records the model and request limits. Configure the API project budget and server-side key before a live test. |
+| B04 | Closed by signed-in browser verification | Both test users signed in. The engineer saved, confirmed, and reopened a draft. The reviewer could not create a capture. |
 | B05 | Custom brand assets/tokens | Blocks final visual approval. |
-| B06 | Rounding, sensible limits, and ruleset version | Needed for unambiguous quantity acceptance. |
+| B06 | Closed by ADR-011 | The ruleset defines supported units, input limits, and display rounding. |
 | B07 | Hosting and hackathon constraints | Determines deployment and permitted services. |
 
 

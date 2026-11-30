@@ -1,0 +1,12 @@
+.git
+.next
+.next-dev
+node_modules
+.env*
+generated_images
+playwright-report
+test-results
+coverage
+supabase/seed.local.sql
+supabase/tests
+tests

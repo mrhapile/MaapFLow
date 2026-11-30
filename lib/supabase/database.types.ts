@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      measurement_revisions: {
+        Row: { id: string; capture_id: string; project_id: string; submitted_by: string; revision: number; draft_version: number; request_id: string; submitted_at: string; snapshot: Json }
+        Insert: never
+        Update: never
+        Relationships: [
+        ]
+      }
+      review_events: {
+        Row: { revision_id: string; actor_id: string; decision: string; reason: string | null; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "review_events_revision_id_fkey"; columns: ["revision_id"]; isOneToOne: true; referencedRelation: "measurement_revisions"; referencedColumns: ["id"] },
+        ]
+      }
+      audit_events: {
+        Row: { id: number; revision_id: string; actor_id: string; action: string; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "audit_events_revision_id_fkey"; columns: ["revision_id"]; isOneToOne: false; referencedRelation: "measurement_revisions"; referencedColumns: ["id"] },
+        ]
+      }
+      exports: {
+        Row: { id: string; project_id: string; actor_id: string; request_id: string; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: [
+        ]
+      }
+      export_lines: {
+        Row: { export_id: string; revision_id: string; position: number; snapshot: Json }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "export_lines_export_id_fkey"; columns: ["export_id"]; isOneToOne: false; referencedRelation: "exports"; referencedColumns: ["id"] },
+          { foreignKeyName: "export_lines_revision_id_fkey"; columns: ["revision_id"]; isOneToOne: false; referencedRelation: "measurement_revisions"; referencedColumns: ["id"] },
+        ]
+      }
       boq_items: {
         Row: {
           code: string
@@ -51,6 +90,10 @@ export type Database = {
       }
       captures: {
         Row: {
+          confirmation_requested: boolean
+          corrections: Json
+          draft_version: number
+          source_metadata: Json
           boq_item_id: string
           created_at: string
           extraction: Json
@@ -64,6 +107,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confirmation_requested?: boolean
+          corrections?: Json
+          draft_version?: number
+          source_metadata?: Json
           boq_item_id: string
           created_at?: string
           extraction?: Json
@@ -77,6 +124,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          confirmation_requested?: boolean
+          corrections?: Json
+          draft_version?: number
+          source_metadata?: Json
           boq_item_id?: string
           created_at?: string
           extraction?: Json
@@ -224,7 +275,10 @@ export type Database = {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      take_capture_quota: { Args: { request_bucket: string }; Returns: boolean }
+      change_workflow: { Args: { operation: string; args: Json }; Returns: Json }
+    }
     Enums: {
       capture_source: "typed" | "wispr" | "speech"
       capture_status: "draft" | "processing" | "failed"

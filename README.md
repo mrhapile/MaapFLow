@@ -1,36 +1,37 @@
 # MaapFlow
 
-MaapFlow is a voice-first web application for turning construction measurements into structured, human-reviewed, traceable billing-support records.
+MaapFlow turns construction measurements into structured, human-reviewed billing-support records. The MVP starts with one rectangular RCC slab workflow. Next.js and TypeScript serve the app, Supabase Auth and project membership control access, and Decimal arithmetic calculates quantities.
 
-## v1.0 baseline
+## Development sign-in
 
-- Full-stack application: Next.js with TypeScript route handlers (modular monolith).
-- Identity: Supabase Auth; application roles and project access are enforced server-side and by database RLS.
-- Input: manual text, Wispr Flow dictation into an editable field, and direct in-app speech-to-text.
-- Extraction: deterministic parser first, constrained LLM only when needed; calculations remain deterministic.
-- Design: custom MaapFlow branding, implemented through semantic tokens after the brand assets are supplied.
+The connected **development** Supabase project contains the Orchid Tower fixtures and these test-only accounts. Each account has a single role on that project. Use these credentials only with synthetic development data.
 
-## Product boundary
+| Role | Email | Password |
+|---|---|---|
+| Site engineer | `engineer@maapflow.local` | `MaapFlow-Engineer-7k2!` |
+| Reviewer | `reviewer@maapflow.local` | `MaapFlow-Reviewer-4v8!` |
 
-The MVP supports one measurement workflow: capture, clarify missing units, calculate, submit, independently review, and export approved records. It is not an ERP, legal certification system, or proof that physical work occurred.
+1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The existing checkout already points to its development project. Use the values from your own project when setting up another checkout.
+2. For a separate development database, apply the migrations in filename order, create the two test users with confirmed emails through Supabase Auth, then manually apply [the local fixture](supabase/seed.local.sql).
+3. Run `npm ci` and `npm run dev`, then open [MaapFlow sign-in](http://localhost:3000/login).
+4. Sign in as the engineer and select **Orchid Tower → Level 1 → RCC rectangular slab**. Save `Length 14.5 m, width 3 m, thickness 150`. Supply `mm` when prompted, check the **6.525 m³** result, then confirm. Reopen the draft from **Open a saved draft**. Sign in separately as the reviewer to verify capture is restricted to the engineer.
 
-## Documentation
+Apply demo fixtures only to isolated development databases. Keep real employee, project, and credential data out of development fixtures.
 
-Read the documents in numerical order in [`docs/`](docs/). The decision log is the authority when older material conflicts. Open blockers are listed in [`docs/16-decision-log.md`](docs/16-decision-log.md).
+## Voice and extraction
 
-## Delivery status
+Type or use Wispr Flow in the editable transcript field. Direct microphone transcription and opt-in AI extraction are implemented and default to off. To activate either integration in development, use a budgeted OpenAI API project, enter the associated server-only variables from [.env.example](.env.example), and restart the app. The speech adapter uses `gpt-transcribe`, and the LLM fallback uses `gpt-4o-mini`. See the [voice pipeline](docs/09-voice-ai-pipeline.md) for consent, audio limits, and provider data handling.
 
-Phase 1 application code is implemented and the initial schema is applied to the connected Supabase development project. The app uses the project publishable key locally, and all six public tables have RLS enabled. Test, lint, and typecheck status is tracked below; direct speech and LLM extraction remain disabled pending the decisions in the decision log.
+## Verification
 
-## Local development
+Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. Development writes to `.next-dev`, while the production build and server use `.next`. This prevents a build from overwriting chunks while the dev server is running.
 
-1. This checkout has the connected project URL and publishable key in ignored `.env.local`. For another environment, obtain its project URL and publishable key from Supabase; never use a secret/service-role key in this application.
-2. The initial schema and security/index migrations are applied to the connected development project. For a new development project, apply the migrations under `supabase/migrations/` in filename order.
-3. For local development only, create local Auth users (`engineer@maapflow.local` and `reviewer@maapflow.local`) and manually apply `supabase/seed.local.sql`. No credentials are included; never apply this fixture to production.
-4. Install dependencies with `npm install`, then run `npm run dev`.
+For the signed-in browser suite, build first, install Chromium with `npx playwright install chromium`, and run `npm run test:e2e` against the development fixtures. Playwright starts the production build on port 3100, so the dev server can stay on port 3000. The suite covers account separation, clarification, correction, confirmation, and draft reload. Use [the SQL permission suite](supabase/tests/phase1_phase2_permissions.sql) to verify RLS, capture history protections, stale writes, and rate limits on a development database.
 
-Direct speech transcription and LLM extraction are intentionally disabled. Wispr is supported as dictation into the editable transcript box; the app does not call a Wispr API. See the open blockers in `docs/16-decision-log.md`.
+See the [implementation checklist](docs/14-implementation-plan.md) for the remaining acceptance checks and the [decision log](docs/16-decision-log.md) for open decisions.
 
-## Current implementation status
+## Review, export, and draft recovery
 
-The Phase 1 app, parser, authenticated selection/capture endpoints, RLS migrations, and disabled provider boundaries are present. Lint, typecheck, 17 unit tests, and production build pass. The connected database has no Auth users, project memberships, or project/location/BOQ rows yet, so live sign-in and persisted capture still need the development accounts/context to be provisioned.
+Phase 3 and 4 require the workflow migration. After confirming an engineer's draft, select **Submit for review**. Select the same project as the reviewer to open the queue and inspect evidence. Approve the revision or return it with a reason. The engineer can reopen a returned draft, correct it, confirm again, and submit a new revision. The reviewer can preview approved measurements and create and download an immutable CSV snapshot.
+
+Typed and Wispr draft input is saved in the current browser profile. Reopen the workspace after reconnecting to recover it. A pending correction can be synced or compared with the current server draft if the versions conflict. See the [deployment and demo guide](docs/15-deployment-demo.md) for the release checks.

@@ -30,6 +30,21 @@ describe("capture draft persistence",()=>{
     expect(store.records[0].source).toBe("wispr");
     expect(store.records[0].extraction.fields[0].evidence).toContain("12 m");
   });
+  it("stores the raw speech transcript and extracts from an explicitly reviewed copy", async () => {
+    const store = fakeStore();
+    const original = { ...input, source: "speech" as const, transcript: "motai fifteen mm" };
+    const metadata = { audioHash: "a".repeat(64), reviewedTranscript: "motai 150 mm" };
+    expect((await createCaptureDraft("user-1", original, store, { metadata })).status).toBe(201);
+    expect(store.records[0]).toMatchObject({
+      raw_transcript: "motai fifteen mm",
+      source_metadata: { reviewedTranscript: "motai 150 mm" },
+      extraction: { fields: [{ value: "150", evidence: "motai 150 mm" }] }
+    });
+    expect((await createCaptureDraft("user-1", original, store, { metadata })).status).toBe(200);
+    expect((await createCaptureDraft("user-1", original, store, {
+      metadata: { ...metadata, reviewedTranscript: "motai 15 mm" }
+    })).status).toBe(409);
+  });
   it("denies reviewer capture and invalid project context",async()=>{
     expect((await createCaptureDraft("user-1",input,fakeStore("reviewer"))).status).toBe(403);
     expect((await createCaptureDraft("user-1",input,fakeStore("engineer",false))).status).toBe(422);

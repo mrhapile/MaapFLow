@@ -1,14 +1,11 @@
 # Voice and AI pipeline
 
-Two inputs feed one pipeline:
+- **Typed and Wispr** use the editable transcript field. Wispr Flow supplies dictation through the operating system. MaapFlow preserves the entered text and source.
+- **Direct microphone** uses OpenAI file transcription with `gpt-transcribe`. The browser requests consent for each recording, records up to 30 seconds, and converts the clip to 16 kHz, mono, 16-bit WAV. The server checks the byte limit, WAV header, sample format, and duration before sending it to OpenAI. The engineer can edit the transcript before saving. MaapFlow stores the exact provider transcript and provider metadata with the draft, along with the edited transcript when the engineer changes it. Extraction uses the edited text and shows both versions during review. The audio bytes are discarded after processing. Treat English and Hinglish as acceptance targets and verify them with real recordings in the configured environment.
+- **Constrained extraction** starts with the deterministic parser. An opted-in unresolved transcript can go to `gpt-4o-mini` via strict structured output with `store: false` and a 350-token response cap. Valid proposals contain a numeric value and verbatim evidence from the transcript. Any claimed unit must appear explicitly beside the value in that evidence. Conflicting candidates remain visible, and the engineer must resolve them. Provider failure leaves the original transcript and deterministic results available.
 
-- **Wispr Flow:** external dictation into the editable text field; it is not assumed to have a direct product API.
-- **Direct speech API:** in-app microphone audio sent to a selected server-side provider adapter.
+Direct microphone and LLM fallback are disabled until their server-side keys are configured. Upload requests are limited to 2 MiB of audio and require an assigned engineer and valid project/location/BOQ context. The app allows up to 12 transcription requests and 20 extraction requests per user in five minutes. Use an API project with an operator-set budget before enabling paid calls.
 
-Pipeline: preserve raw input -> normalize text -> deterministic parser -> constrained LLM only for unresolved language/structure -> Zod validation -> evidence alignment -> clarification -> Decimal calculation -> human confirmation.
+OpenAI lists no abuse-monitoring or application-state retention for the audio transcription endpoint. By default, text Chat Completions may be retained in abuse-monitoring logs for up to 30 days. The API project’s data controls govern provider processing. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data)
 
-Parser/LLM disagreement is visible and requires resolution. LLM output never silently replaces a valid parser result. The LLM cannot approve, calculate, or authorize. Direct audio remains blocked until provider, consent, upload limits, retention, and supported language/format choices are resolved.
-
-## Current Phase 1 behavior
-
-The UI provides an editable transcript field for typed text and Wispr/device dictation; it stores source as `typed` or `wispr` and preserves the entered transcript. Deterministic extraction returns candidate fields with evidence spans, explicit units only, and duplicate-value ambiguity flags. The LLM adapter validates a constrained proposal schema but is disabled and makes no network requests. The direct speech adapter is likewise disabled and does not accept/upload/store audio until B01–B02 are resolved.
+Phase 2 clarification, correction, Decimal calculation, and explicit confirmation use the persisted draft and original evidence. A spoken correction may come through Wispr, device dictation, or the configured microphone and requires the engineer to apply it to a selected field.

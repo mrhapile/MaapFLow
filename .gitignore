@@ -1,8 +1,12 @@
 node_modules
 .next
+.next-dev
 out
 coverage
 .env*
 !.env.example
 .DS_Store
 *.tsbuildinfo
+
+playwright-report/
+test-results/

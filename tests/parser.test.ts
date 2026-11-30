@@ -19,13 +19,23 @@ describe("parseMeasurementTranscript", () => {
     const result = parseMeasurementTranscript("length 10, width 2 m");
     expect(result.fields.find((field)=>field.name === "length")?.unit).toBeNull();
     expect(result.warnings).toContain("length has a value but no explicit unit.");
-    expect(result.unresolved).toEqual(["thickness"]);
+    expect(result.unresolved).toEqual(["length", "thickness"]);
   });
   it("marks conflicting repeated dimensions ambiguous and unresolved", () => {
     const result = parseMeasurementTranscript("length 10 m, length 12 m, width 2 m, thickness 100 mm");
     expect(result.ambiguous).toEqual(["length"]);
     expect(result.unresolved).toEqual(["length"]);
     expect(result.fields.filter((field) => field.name === "length")).toHaveLength(2);
+  });
+  it("keeps negative inputs intact and rejects malformed decimals", () => {
+    const result = parseMeasurementTranscript("length -5 m, width 2.3.4 m, thickness 150mm");
+    expect(result.fields.map((field) => [field.name, field.value])).toEqual([["length", "-5"], ["thickness", "150"]]);
+    expect(result.unresolved).toEqual(["width"]);
+  });
+  it("detects alternatives and correctly assigns an explicit ordered list", () => {
+    const result = parseMeasurementTranscript("length, width and thickness: 14.5 m, 3 m and 150 mm");
+    expect(result.fields.map((field) => [field.name, field.value])).toEqual([["length","14.5"], ["width","3"], ["thickness","150"]]);
+    expect(parseMeasurementTranscript("length 3 m or 4 m, width 2 m").ambiguous).toEqual(["length"]);
   });
   it("keeps absent and unrecognized dimensions unresolved", () => {
     const result = parseMeasurementTranscript("Slab is large, area is 20 square feet");

@@ -7,6 +7,14 @@ Role rules: engineers create and submit within assigned projects; reviewers can 
 Keep secrets in server environment variables. Rate-limit sign-in, capture, and export endpoints. Validate audio content/size/duration before provider calls. Minimize captured personal data; redact secrets from logs. Define retention/deletion policy before storing audio.
 
 
-## Phase 1 verification
+## Phase 1 and Phase 2 verification
 
-The connected database has RLS enabled on all six public tables. The schema grants only authenticated access, with capture insert additionally constrained by an engineer-membership policy. The project publishable key is stored in ignored .env.local; no secret/service-role key is used by the app. The Supabase security advisor reported no findings after API execute privileges were revoked from the project RLS event-trigger function. Authenticated end-to-end policy behavior still needs verification after accounts and membership fixtures are provisioned.
+Live RLS checks cover project-isolated locations, BOQ visibility, linked context, engineer-only writes, reviewer read boundaries, immutable originals, append-only corrections, and private per-user request quotas. The app uses request-scoped Supabase sessions and the browser-safe publishable key. Provider keys stay server-side. Phase 2 accepts correction inputs and explicit confirmation intent, and calculates effective confirmation and volume on the server.
+
+The quota table intentionally has RLS without public policies. Only its scoped function accesses the table. The hosted Supabase advisor also reported that leaked-password protection is disabled. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+## Review, export, and device drafts
+
+The app and database both check the engineer owner or independent reviewer for writes. A submission rechecks the saved draft version, inspects explicit units, and calculates an exact volume inside the locked database transaction. Revision and export reads use RLS. CSV text that could start a spreadsheet formula is escaped before download.
+
+IndexedDB stores an account-scoped transcript or pending correction in the current browser profile. Data stays on that device until the engineer syncs, discards the correction, or clears site storage. Use a trusted browser profile for project data. The offline store holds no microphone clips, provider credentials, or authentication tokens. Approval, submission, and export require a live authenticated request.

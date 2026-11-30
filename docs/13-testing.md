@@ -6,9 +6,17 @@ Must cover: role and project denial; text/Wispr/audio capture contracts; English
 
 Release gate: the complete engineer-to-approved-CSV path passes, blocked states cannot bypass review, and no demo fixture appears in production configuration.
 
-The scaffold uses Vitest for deterministic parser, request-schema, and provider-boundary tests. Once dependencies are installed, run `npm test`. Live Supabase RLS and persistence still require a configured development project; CI should use a local/fake Supabase boundary and must not require live paid speech or LLM providers.
+## Phase 1 and Phase 2 verification
 
+- Vitest covers parser evidence and missing units, request validation, role/context authorization, capture idempotency, provider requests with mocked responses, WAV byte and duration limits, corrections, provenance, confirmation checks, and exact Decimal calculations.
+- The hosted development permission suite uses both fixture identities and rolls back its writes. It covers assigned and unassigned context, unlinked location/BOQ denial, engineer insert, reviewer denial, transcript and correction immutability, stale updates, confirmation invalidation, and quota scoping.
+- The Playwright suite covers engineer sign-in, Wispr-source draft creation, missing-unit clarification, confirmation, reload, spoken correction, and reviewer capture denial. The production-build suite could not start its own HTTP server in this execution session. The signed-in workflow was verified directly in Chrome on the running development server after separating the dev and production output directories. The engineer saved and reopened a Wispr-source draft, resolved a missing unit, confirmed 6.525 m³, then applied a spoken correction transcript and saw confirmation clear. The reviewer signed in and was blocked from creating captures.
+- Live OpenAI speech and LLM smoke tests require a configured API project. Automated tests use fixtures and mocked network calls.
 
-## Phase 1 verification (2026-11-30)
+Run unit, lint, type, build, and browser checks as documented in [README](../README.md).
 
-npm run lint, npm run typecheck, npm test (17 unit tests), and npm run build pass. Unit tests cover parser evidence/units/conflicts, request validation, capture role/context decisions, injected-store draft persistence/idempotency, and disabled provider schemas. The hosted project reports RLS enabled for every Phase 1 table and no security advisor findings. A live authenticated workflow is not yet verified because the connected project has zero Auth users, memberships, and project context records. The local HTTP smoke test could not bind a port in this execution environment.
+## Phase 3 and 4 verification
+
+`supabase/tests/phase3_phase4_workflow.sql` verifies the workflow with fixture identities and rolls back its writes. It covers exact snapshot values, confirmation and unit requirements, immutable history, duplicate and stale submission and review attempts, cross-project denial, return and resubmit, and export access and filtering.
+
+The Playwright suite includes two concurrent review decisions, revision history, approved CSV download, and IndexedDB recovery after a network interruption. Run it against a migrated development database using the isolated fixtures. The CSV unit test checks exact numeric text and escaping.
