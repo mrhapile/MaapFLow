@@ -1,6 +1,7 @@
 .git
 .next
 .next-dev
+.next-demo-dev
 node_modules
 .env*
 generated_images

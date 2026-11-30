@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ContextStrip, Icon, Processing, Receipt, ScreenHeading, SlabOverview, WorkflowNav } from "@/app/ui/presentation";
+import { displayVolume } from "@/app/ui/measurement";
 import DraftReview, { type CaptureContext, type Draft, type Mutation } from "./draft-review";
 import Microphone from "./microphone";
 import { api, ApiError, jsonRequest } from "./api";
@@ -10,6 +12,8 @@ import { readLocal, writeLocal, type LocalCapture, type LocalCorrection } from "
 type Item = { id: string; code: string; name: string };
 type Location = { id: string; name: string; boqItems: Item[] };
 type Project = { id: string; name: string; role: string; locations: Location[] };
+type EngineerView = "setup" | "capture" | "draft" | "receipt" | "history";
+type ReviewerView = "queue" | "history" | "export";
 type SavedDraft = { id: string; source: string; created_at: string; locations: { name: string } | null };
 
 async function sendAudio(context: CaptureContext, audio: Blob, idempotencyKey: string, purpose: string, allowAi: boolean) {
@@ -45,9 +49,17 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
   const [captureConflict, setCaptureConflict] = useState(false);
   const [reviewRefresh, setReviewRefresh] = useState(0);
   const submission = useRef<{ signature: string; key: string } | null>(null);
+  const [view, setView] = useState<EngineerView>("setup");
+  const [reviewerView, setReviewerView] = useState<ReviewerView>("queue");
+  const [receipt, setReceipt] = useState<number>();
   const [draft, setDraft] = useState<Draft | null>(null);
   const project = projects.find((item) => item.id === projectId);
   const location = project?.locations.find((item) => item.id === locationId);
+  const boqItem = location?.boqItems.find((item) => item.id === boqItemId);
+  const draftProject = projects.find((item) => item.id === draft?.context.projectId);
+  const draftLocation = draftProject?.locations.find((item) => item.id === draft?.context.locationId);
+  const draftBoq = draftLocation?.boqItems.find((item) => item.id === draft?.context.boqItemId);
+  const reviewer = project?.role === "reviewer" && view === "setup";
   const context = { projectId, locationId, boqItemId };
   const canCapture = project?.role === "engineer" && Boolean(locationId && boqItemId);
 
@@ -86,6 +98,7 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
         setAllowAi(local.allowAi);
         setIdempotencyKey(local.idempotencyKey);
         setStorageStatus("Recovered an unsynced draft from this device.");
+        setView("capture");
       }
       setPendingCorrection(correction);
       setStorageReady(true);
@@ -113,6 +126,7 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
 
   async function openDraft(id: string) {
     setDraft(await api<Draft>("captures/" + id));
+    setView("draft");
   }
 
   async function afterSave(id: string) {
@@ -135,7 +149,7 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
         try { await writeLocal(account, "capture", local); }
         catch { setStorageStatus("Could not save this draft on this device."); }
       }
-      if (!navigator.onLine) { setMessage("Offline. Use Sync draft after reconnecting."); return; }
+      if (!navigator.onLine) { setMessage("Offline. Use Retry sync after reconnecting."); return; }
       try {
         const data = await api<{ id: string }>("captures/text", jsonRequest("POST", local));
         await afterSave(data.id);
@@ -151,6 +165,7 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
     if (!navigator.onLine) { setMessage("Offline. Sync the correction after reconnecting."); return; }
     try {
       setDraft(await api<Draft>("captures/" + local.draftId, jsonRequest("PATCH", local.mutation)));
+      setView("draft");
       await writeLocal(account, "correction", null);
       setPendingCorrection(undefined);
       setConflict(false);
@@ -201,79 +216,41 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
       submission.current = null;
       setReviewRefresh((value) => value + 1);
       setDraft({ ...open, canEdit: false });
-      setMessage("Revision " + result.revision + " submitted for review.");
+      setReceipt(result.revision);
+      setView("receipt");
     });
   }
 
+  const projectPicker = <label>Project<select value={projectId} disabled={busy} onChange={(event) => {
+    setProjectId(event.target.value);
+    setLocationId("");
+    setBoqItemId("");
+    setIdempotencyKey("");
+    setSpeechPreview(null);
+  }}>
+    <option value="">Select project</option>
+    {projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+  </select></label>;
+  const draftPicker = saved.length > 0 && <label>Open a saved draft<select value={draft?.id ?? ""} disabled={busy} onChange={(event) => {
+    const id = event.target.value;
+    if (id) void run(() => openDraft(id));
+    else { setDraft(null); setView("setup"); }
+  }}>
+    <option value="">Choose draft</option>
+    {saved.map((item) => <option key={item.id} value={item.id}>
+      {(item.locations?.name ?? "Capture") + " · " + new Date(item.created_at).toLocaleString() + " · " + item.source}
+    </option>)}
+  </select></label>;
+  const showDraftContext = view === "draft" || view === "receipt" || view === "history";
+  const contextProject = showDraftContext ? draftProject : project;
+  const contextLocation = showDraftContext ? draftLocation : location;
+  const contextItem = showDraftContext ? draftBoq : boqItem;
+
   return <>
-    {!online && <p className="notice" role="status">Offline. Draft edits can be saved on this device.</p>}
-    <div className="capture-grid">
-      <section className="panel context-panel">
-        <h2>Work context</h2>
-        <label>Project<select value={projectId} disabled={busy} onChange={(event) => { setProjectId(event.target.value); setLocationId(""); setBoqItemId(""); setIdempotencyKey(""); setSpeechPreview(null); }}>
-          <option value="">Select project</option>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Location<select value={locationId} disabled={!project || busy} onChange={(event) => { setLocationId(event.target.value); setBoqItemId(""); setIdempotencyKey(""); setSpeechPreview(null); }}>
-          <option value="">Select location</option>{project?.locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>BOQ item<select value={boqItemId} disabled={!location || busy} onChange={(event) => { setBoqItemId(event.target.value); setIdempotencyKey(""); setSpeechPreview(null); }}>
-          <option value="">Select BOQ item</option>{location?.boqItems.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
-        {loaded && !projects.length && <p className="fine-print">No project is assigned to this account.</p>}
-        {saved.length > 0 && <label>Open a saved draft<select value={draft?.id ?? ""} disabled={busy} onChange={(event) => {
-          const id = event.target.value;
-          if (id) void run(() => openDraft(id));
-          else setDraft(null);
-        }}><option value="">Choose draft</option>{saved.map((item) => <option key={item.id} value={item.id}>
-          {(item.locations?.name ?? "Capture") + " · " + new Date(item.created_at).toLocaleString() + " · " + item.source}
-        </option>)}</select></label>}
-      </section>
-      <section className="panel capture-panel">
-        <h2>Measurement notes</h2>
-        {project?.role === "reviewer" && <p className="notice" role="status">You’re a reviewer on this project. Only assigned engineers can capture measurements.</p>}
-        <div className="input-tabs" role="group" aria-label="Input source">
-          {(["typed", "wispr", ...(speechEnabled ? ["speech"] : [])] as const).map((item) => {
-            const input = item as typeof source;
-            return <button key={item} aria-pressed={source === input} disabled={busy} className={source === input ? "tab active" : "tab"}
-              onClick={() => { setSource(input); setIdempotencyKey(""); }}>{input === "typed" ? "Type" : input === "wispr" ? "Wispr dictation" : "Microphone"}</button>;
-          })}
-        </div>
-        {llmEnabled && <label className="check-label"><input type="checkbox" checked={allowAi} disabled={busy}
-          onChange={(event) => { setAllowAi(event.target.checked); setIdempotencyKey(""); }} />
-          Send this transcript to OpenAI if the parser leaves fields unresolved.
-        </label>}
-        {source === "speech"
-          ? speechPreview
-            ? <div className="field-editor">
-                <label>Review transcript<textarea value={speechPreview.transcript} disabled={busy} maxLength={10_000}
-                  onChange={(event) => setSpeechPreview({ ...speechPreview, transcript: event.target.value })} /></label>
-                <div className="button-row">
-                  <button disabled={busy || !online || !canCapture || !speechPreview.transcript.trim()} onClick={() => void run(async () => {
-                    const data = await api<{ id: string }>("captures/audio", {
-                      method: "POST", headers: { "content-type": "application/json" },
-                      body: JSON.stringify({ ...speechPreview, allowAi })
-                    });
-                    await afterSave(data.id);
-                  })}>Save draft</button>
-                  <button className="button-secondary" disabled={busy} onClick={() => setSpeechPreview(null)}>Record again</button>
-                </div>
-              </div>
-            : <Microphone key={[projectId, locationId, boqItemId].join(":")} disabled={!canCapture || busy || !online}
-                uploadLabel="Transcribe recording" onUpload={async (audio, key) => {
-                  setBusy(true);
-                  try { setSpeechPreview(await sendAudio(context, audio, key, "preview", false)); }
-                  finally { setBusy(false); }
-                }} />
-          : <>
-            <label htmlFor="transcript">Original transcript</label>
-            <textarea id="transcript" value={transcript} disabled={busy} onChange={(event) => { setTranscript(event.target.value); setIdempotencyKey(""); }}
-              maxLength={10000} placeholder="Length 14.5 metres, width 3 metres, thickness 150 millimetres" />
-            {source === "wispr" && <p className="hint">Dictate into the transcript with Wispr Flow, then check the text before saving.</p>}
-            <button onClick={saveDraft} disabled={busy || !canCapture || !transcript.trim() || captureConflict}>{busy ? "Working…" : idempotencyKey && online ? "Sync draft" : "Save draft"}</button>
-            {storageStatus && <p role="status">{storageStatus}</p>}
-            {captureConflict && <button className="button-secondary" onClick={() => {
-              setIdempotencyKey(""); setCaptureConflict(false); setMessage("Review your existing drafts before saving this as a new draft.");
-            }}>Prepare as a new draft</button>}
-          </>}
-      </section>
-    </div>
+    {!online && <p className="notice warning" role="status"><Icon name="warning" />Offline. Draft edits can be saved on this device.</p>}
+    {view === "capture" && storageStatus && <div className="notice warning" role="status">
+      <Icon name="warning" /><div><strong>Unsynced draft</strong><div>{storageStatus}</div></div>
+    </div>}
     {message && <p className="status" role="status">{message}</p>}
     {pendingCorrection && <section className="panel draft-review">
       <h2>Unsynced correction</h2>
@@ -289,16 +266,110 @@ export default function CaptureWorkspace({ speechEnabled, llmEnabled, account, e
         })}>Discard local correction</button>
       </div>
     </section>}
-    {draft && <div className="workflow-panels">
-      <DraftReview draft={draft} busy={busy} online={online} pending={Boolean(pendingCorrection)} speechEnabled={speechEnabled && online}
-        reload={() => void run(() => openDraft(draft.id))} submit={submitDraft}
-        transcribe={async (audio, key) => (await sendAudio(draft.context, audio, key, "correction", false)).transcript}
-        change={editDraft} />
-      <RevisionPanel key={draft.id} projectId={draft.context.projectId} captureId={draft.id} refresh={reviewRefresh} />
-    </div>}
-    {project?.role === "reviewer" && <div className="workflow-panels" key={project.id}>
-      <RevisionPanel projectId={project.id} />
-      <ExportPanel projectId={project.id} />
+    {reviewer && project ? <div className="reviewer-layout">
+      <WorkflowNav label="Reviewer workspace">
+        <button aria-current={reviewerView === "queue" ? "page" : undefined} onClick={() => setReviewerView("queue")}><Icon name="queue" />Queue</button>
+        <button aria-current={reviewerView === "history" ? "page" : undefined} onClick={() => setReviewerView("history")}><Icon name="history" />History</button>
+        <button aria-current={reviewerView === "export" ? "page" : undefined} onClick={() => setReviewerView("export")}><Icon name="download" />Export</button>
+      </WorkflowNav>
+      <div className="view-stack">
+        <div className="reviewer-project">{projectPicker}{draftPicker}</div>
+        <ContextStrip project={project.name} />
+        {reviewerView === "export"
+          ? <ExportPanel key={project.id} projectId={project.id} />
+          : <RevisionPanel key={project.id + reviewerView} projectId={project.id} history={reviewerView === "history"} />}
+      </div>
+    </div> : view === "setup" ? <div className="engineer-setup view-stack">
+      <ScreenHeading title={engineer ? "Set up a measurement" : "Choose a review project"} />
+      <section className="panel context-panel" aria-label="Work context">
+        {projectPicker}
+        {engineer && <>
+          <label>Location<select value={locationId} disabled={!project || busy} onChange={(event) => { setLocationId(event.target.value); setBoqItemId(""); setIdempotencyKey(""); setSpeechPreview(null); }}>
+            <option value="">Select location</option>{project?.locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label>BOQ item<select value={boqItemId} disabled={!location || busy} onChange={(event) => { setBoqItemId(event.target.value); setIdempotencyKey(""); setSpeechPreview(null); }}>
+            <option value="">Select BOQ item</option>{location?.boqItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}</select></label>
+          {boqItem && <SlabOverview />}
+          <button disabled={!canCapture || busy} onClick={() => setView("capture")}><Icon name="mic" />Continue to capture<Icon name="arrow" /></button>
+        </>}
+        {!loaded && !message && <p className="fine-print" role="status">Loading assigned projects…</p>}
+        {loaded && !projects.length && <p className="fine-print">No project is assigned to this account.</p>}
+        {draftPicker}
+      </section>
+    </div> : <div className={view === "capture" ? "view-stack capture-view" : "view-stack"}>
+      <div className="view-tools">
+        <button className="button-secondary" disabled={busy} onClick={() => setView("setup")}><Icon name="back" />Work setup</button>
+        {draftPicker}
+      </div>
+      {contextProject && <ContextStrip project={contextProject.name} location={contextLocation?.name} item={contextItem && contextItem.name + " · " + contextItem.code} />}
+      {view === "capture" && <>
+        <ScreenHeading title="New measurement" />
+        <section className="panel capture-panel" aria-label="Measurement capture">
+          <div className="input-tabs" role="group" aria-label="Input source">
+            {(["typed", "wispr", "speech"] as const).map((input) => {
+              return <button key={input} aria-pressed={source === input} disabled={busy || (input === "speech" && !speechEnabled)} className={source === input ? "tab active" : "tab"}
+                onClick={() => { setSource(input); setIdempotencyKey(""); }}><Icon name={input === "typed" ? "keyboard" : input === "wispr" ? "mic" : "record"} />{input === "typed" ? "Type" : input === "wispr" ? "Wispr dictation" : "Record"}</button>;
+            })}
+          </div>
+          {!speechEnabled && <p className="fine-print">Direct recording is unavailable. You can type or use Wispr dictation.</p>}
+          {llmEnabled && <label className="check-label"><input type="checkbox" checked={allowAi} disabled={busy}
+            onChange={(event) => { setAllowAi(event.target.checked); setIdempotencyKey(""); }} />
+            Send this transcript to OpenAI if the parser leaves fields unresolved.
+          </label>}
+          {source === "speech"
+            ? speechPreview
+              ? <div className="field-editor">
+                  <label>Review transcript<textarea value={speechPreview.transcript} disabled={busy} maxLength={10_000}
+                    onChange={(event) => setSpeechPreview({ ...speechPreview, transcript: event.target.value })} /></label>
+                  <div className="button-row">
+                    <button disabled={busy || !online || !canCapture || !speechPreview.transcript.trim()} onClick={() => void run(async () => {
+                      const data = await api<{ id: string }>("captures/audio", {
+                        method: "POST", headers: { "content-type": "application/json" },
+                        body: JSON.stringify({ ...speechPreview, allowAi })
+                      });
+                      await afterSave(data.id);
+                    })}>Extract measurement</button>
+                    <button className="button-secondary" disabled={busy} onClick={() => setSpeechPreview(null)}>Record again</button>
+                  </div>
+                </div>
+              : <Microphone key={[projectId, locationId, boqItemId].join(":")} disabled={!canCapture || busy || !online}
+                  uploadLabel="Transcribe recording" onUpload={async (audio, key) => {
+                    setBusy(true);
+                    try { setSpeechPreview(await sendAudio(context, audio, key, "preview", false)); }
+                    finally { setBusy(false); }
+                  }} />
+            : <>
+              <label htmlFor="transcript">Original transcript</label>
+              <textarea id="transcript" value={transcript} disabled={busy} onChange={(event) => { setTranscript(event.target.value); setIdempotencyKey(""); }}
+                maxLength={10000} placeholder="Length 14.5 metres, width 3 metres, thickness 150 millimetres" />
+              <p className="hint">{source === "wispr"
+                ? "Dictate into the transcript with Wispr Flow, then check the text before saving."
+                : "Label each dimension and include its unit, for example thickness 150 millimetres."}</p>
+              <button onClick={saveDraft} disabled={busy || !canCapture || !transcript.trim() || captureConflict}>{busy ? "Working…" : idempotencyKey && online ? "Retry sync" : online ? "Extract measurement" : "Save draft"}</button>
+              {captureConflict && <button className="button-secondary" onClick={() => {
+                setIdempotencyKey(""); setCaptureConflict(false); setMessage("Review your existing drafts before saving this as a new draft.");
+              }}>Prepare as a new draft</button>}
+            </>}
+          {busy && <Processing label="Processing capture…" />}
+        </section>
+      </>}
+      {draft && view === "draft" && <>
+        {draft.canEdit && <RevisionPanel key={draft.id} projectId={draft.context.projectId} captureId={draft.id} refresh={reviewRefresh} returnedOnly />}
+        <DraftReview draft={draft} busy={busy} online={online} pending={Boolean(pendingCorrection)} speechEnabled={speechEnabled && online}
+          reload={() => void run(() => openDraft(draft.id))} submit={submitDraft}
+          transcribe={async (audio, key) => (await sendAudio(draft.context, audio, key, "correction", false)).transcript}
+          change={editDraft} />
+        {!draft.canEdit && <button className="button-secondary" onClick={() => setView("history")}><Icon name="history" />View history</button>}
+      </>}
+      {draft && view === "receipt" && receipt !== undefined && draft.assessment.quantity && <>
+        <Receipt revision={receipt} display={displayVolume(draft.assessment.quantity.display)}
+          onHistory={() => setView("history")} onCapture={() => { setDraft(null); setView(canCapture ? "capture" : "setup"); }} />
+        <button className="button-secondary receipt-reload" disabled={busy || !online} onClick={() => void run(() => openDraft(draft.id))}>Reload draft</button>
+      </>}
+      {draft && view === "history" && <>
+        <RevisionPanel key={draft.id} projectId={draft.context.projectId} captureId={draft.id} refresh={reviewRefresh}
+          onRevise={() => void run(() => openDraft(draft.id))} />
+        <button className="button-secondary receipt-reload" disabled={busy || !online} onClick={() => void run(() => openDraft(draft.id))}>Reload draft</button>
+      </>}
     </div>}
   </>;
 }

@@ -1,11 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDemoMeasurements, exportDemoCsv, reviewDemoRevision, submitDemoRevision } from "@/lib/measurement/demo-workflow";
+import { createDemoMeasurements, demoApprovedLines, exportDemoCsv, reviewDemoRevision, submitDemoRevision } from "@/lib/measurement/demo-workflow";
 import { isDemoAvailable } from "@/lib/supabase/demo-config";
 
 const at = "2026-11-30T12:00:00Z";
 
 describe("isolated demo workflow", () => {
-  it("requires opt-in and suppresses demo access when Supabase is configured", () => {
+  it("allows the demo alongside configured sign-in on the development server", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("MAAPFLOW_DEMO", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-placeholder");
+    expect(isDemoAvailable()).toBe(true);
+  });
+
+  it("requires opt-in and absent Supabase configuration in a production build", () => {
+    vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("MAAPFLOW_DEMO", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
@@ -21,6 +30,9 @@ describe("isolated demo workflow", () => {
     const measurements = createDemoMeasurements();
     const [pending, returned, approved] = measurements.map(({ revisions }) => revisions[0]);
     expect([pending, returned, approved].map(({ decision }) => decision?.status ?? "pending")).toEqual(["pending", "returned", "approved"]);
+    const preview = demoApprovedLines(measurements);
+    expect(preview).toHaveLength(1);
+    expect(preview[0]).toMatchObject({ id: approved.id, revision: approved.number, snapshot: { exact: "1.6" } });
     const csv = exportDemoCsv(measurements);
     expect(csv).toContain(approved.id);
     expect(csv).not.toContain(pending.id);

@@ -10,7 +10,14 @@ MaapFlow turns construction measurements into structured, human-reviewed billing
 
 Optional settings from [.env.example](.env.example) are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for real sign-in, `SPEECH_PROVIDER` and `SPEECH_API_KEY` for direct transcription, and `LLM_PROVIDER` and `LLM_API_KEY` for AI extraction. Set the corresponding provider to `openai` when supplying a provider key.
 
-Compose enables the isolated demo when Supabase is absent. The demo keeps synthetic measurements and edits in memory until the page is reloaded or closed. For an authenticated deployment, configure Supabase. For the browser demo test, build and run `MAAPFLOW_DEMO=1 npm run test:e2e` with Chromium installed.
+With `npm run dev`, open [http://localhost:3000/login](http://localhost:3000/login) and select **Try demo mode** below **Sign in**. The demo works alongside Supabase sign-in and keeps its sample data in the browser. To run a separate development instance without Supabase configuration, use `npm run dev:demo` on [port 3001](http://localhost:3001).
+
+Compose enables the isolated demo when Supabase is absent. The demo keeps synthetic measurements and edits in memory until the page is reloaded or closed. For an authenticated deployment, configure Supabase. For the browser demo test, install Chromium and build without Supabase public configuration. This command overrides the checkout’s development values:
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='' NEXT_PUBLIC_SUPABASE_ANON_KEY='' npm run build
+MAAPFLOW_DEMO=1 npm run test:e2e
+```
 
 ## Development sign-in
 

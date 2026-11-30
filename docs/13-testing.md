@@ -20,3 +20,7 @@ Run unit, lint, type, build, and browser checks as documented in [README](../REA
 `supabase/tests/phase3_phase4_workflow.sql` verifies the workflow with fixture identities and rolls back its writes. It covers exact snapshot values, confirmation and unit requirements, immutable history, duplicate and stale submission and review attempts, cross-project denial, return and resubmit, and export access and filtering.
 
 The Playwright suite includes two concurrent review decisions, revision history, approved CSV download, and IndexedDB recovery after a network interruption. Run it against a migrated development database using the isolated fixtures. The CSV unit test checks exact numeric text and escaping.
+
+## UI redesign coverage
+
+The Playwright demo suite follows the split sign-in screen through setup, missing-unit clarification, submission receipt, reviewer queue, return dialog, side-by-side revision history, and approved CSV download. It also checks Escape and focus restoration in the return dialog and verifies that sign-in, capture, and the horizontally scrollable queue fit a narrow phone. The signed-in suite follows the redesigned setup and recovery screens against the isolated development fixtures.

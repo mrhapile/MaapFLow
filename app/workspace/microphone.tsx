@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/app/ui/presentation";
 import { encodeSpeechWave, maxAudioBytes, maxRecordingMs, recordingSampleRate, speechConsent } from "@/lib/measurement/recording";
 
 export default function Microphone({ onUpload, disabled, uploadLabel }: {
@@ -11,6 +12,7 @@ export default function Microphone({ onUpload, disabled, uploadLabel }: {
   const [consent, setConsent] = useState(false);
   const [clip, setClip] = useState<{ audio: Blob; key: string } | null>(null);
   const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
@@ -27,10 +29,18 @@ export default function Microphone({ onUpload, disabled, uploadLabel }: {
     };
   }, []);
 
+  useEffect(() => {
+    if (!recording) return;
+    const started = performance.now();
+    const interval = window.setInterval(() => setElapsed(Math.min(maxRecordingMs, performance.now() - started)), 200);
+    return () => window.clearInterval(interval);
+  }, [recording]);
+
   async function start() {
     setBusy(true);
     setMessage("");
     setClip(null);
+    setElapsed(0);
     try {
       const mimeType = ["audio/webm;codecs=opus", "audio/mp4"].find((type) => window.MediaRecorder?.isTypeSupported(type));
       if (!mimeType || !navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't record here. Use Wispr or typed text.");
@@ -108,13 +118,18 @@ export default function Microphone({ onUpload, disabled, uploadLabel }: {
   }
 
   return <div className="recording">
+    <div className="recording-display">
+      <p><Icon name="mic" /><strong>{recording ? "Recording" : clip ? "Recording ready" : "Direct audio capture"}</strong></p>
+      <progress aria-label="Recording time" value={elapsed} max={maxRecordingMs} />
+      <p className="recording-time" aria-hidden="true">00:{String(Math.floor(elapsed / 1000)).padStart(2, "0")} / 00:30</p>
+    </div>
     <label className="check-label"><input type="checkbox" checked={consent} disabled={busy || recording} onChange={(event) => {
       setConsent(event.target.checked);
       if (!event.target.checked) { setClip(null); setMessage(""); }
     }} />{speechConsent}</label>
     <div className="button-row">
       {recording
-        ? <button type="button" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); }}>Stop recording</button>
+        ? <button type="button" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); }} className="button-warning">Stop recording</button>
         : <button type="button" className="button-secondary" onClick={start} disabled={!consent || busy || disabled}>{clip ? "Record again" : "Start recording"}</button>}
       {clip && <button type="button" onClick={upload} disabled={!consent || busy || disabled}>{busy ? "Sending…" : uploadLabel}</button>}
     </div>

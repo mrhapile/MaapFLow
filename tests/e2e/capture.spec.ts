@@ -17,21 +17,22 @@ test("engineer saves Wispr draft, clarifies, corrects, confirms and reloads", as
   await page.getByRole("combobox", { name: "Project", exact: true }).selectOption(projectId);
   await page.getByRole("combobox", { name: "Location", exact: true }).selectOption(locationId);
   await page.getByRole("combobox", { name: "BOQ item", exact: true }).selectOption(boqItemId);
+  await page.getByRole("button", { name: "Continue to capture" }).click();
   await page.getByRole("button", { name: "Wispr dictation" }).click();
   await page.getByLabel("Original transcript").fill("  Length 14.5 m, width 3 m, thickness 150  ");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.getByRole("button", { name: "Extract measurement" }).click();
   await expect(page.getByText("What unit is the thickness (150) in?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm measurement" })).toBeDisabled();
 
   const thickness = page.locator(".dimension").filter({ has: page.getByRole("heading", { name: /^thickness/i }) });
-  await thickness.getByRole("button", { name: "Edit thickness" }).click();
   await thickness.getByRole("combobox", { name: "Unit", exact: true }).selectOption("mm");
   await thickness.getByRole("button", { name: "Apply correction", exact: true }).click();
-  await expect(page.getByText("Volume 6.525 m³")).toBeVisible();
+  await expect(page.locator(".volume-display").getByText("6.525 m³", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Confirm measurement" }).click();
   await expect(page.getByText("Measurement confirmed", { exact: true })).toBeVisible();
 
   const drafts = page.getByRole("combobox", { name: "Open a saved draft", exact: true });
+  await expect(drafts).not.toHaveValue("");
   const id = await drafts.inputValue();
   expect(id).toBeTruthy();
   await page.reload();
@@ -41,7 +42,7 @@ test("engineer saves Wispr draft, clarifies, corrects, confirms and reloads", as
   await width.getByRole("button", { name: "Dictate correction" }).click();
   await width.getByLabel("Correction transcript").fill("width 4 metres");
   await width.getByRole("button", { name: "Apply spoken correction" }).click();
-  await expect(page.getByText("Volume 8.7 m³")).toBeVisible();
+  await expect(page.locator(".volume-display").getByText("8.700 m³", { exact: true })).toBeVisible();
   await expect(page.getByText("Measurement confirmed", { exact: true })).toHaveCount(0);
 });
 
@@ -49,7 +50,8 @@ test("reviewer can sign in but cannot capture; signed-out requests are rejected"
   expect((await page.request.get("/api/v1/context")).status()).toBe(401);
   await signIn(page, "reviewer@maapflow.local", "MaapFlow-Reviewer-4v8!");
   await page.getByRole("combobox", { name: "Project", exact: true }).selectOption(projectId);
-  await expect(page.getByText("Only assigned engineers", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to capture" })).toHaveCount(0);
   const result = await page.request.post("/api/v1/captures/text", { data: {
     projectId, locationId, boqItemId, source: "typed", transcript: "length 14.5 m", idempotencyKey: crypto.randomUUID()
   } });
@@ -61,17 +63,18 @@ test("engineer recovers a local draft and syncs it after reconnecting", async ({
   await page.getByRole("combobox", { name: "Project", exact: true }).selectOption(projectId);
   await page.getByRole("combobox", { name: "Location", exact: true }).selectOption(locationId);
   await page.getByRole("combobox", { name: "BOQ item", exact: true }).selectOption(boqItemId);
+  await page.getByRole("button", { name: "Continue to capture" }).click();
   await context.setOffline(true);
   const transcript = "Length 4 m, width 5 m, thickness 150 mm";
   await page.getByLabel("Original transcript").fill(transcript);
   await page.getByText("Draft saved on this device.", { exact: false }).waitFor();
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByText("Use Sync draft after reconnecting.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByText("Use Retry sync after reconnecting.", { exact: false })).toBeVisible();
   await context.setOffline(false);
   await page.reload();
   await expect(page.getByLabel("Original transcript")).toHaveValue(transcript);
-  await page.getByRole("button", { name: "Sync draft" }).click();
-  await expect(page.getByText("Volume 3 m³")).toBeVisible();
+  await page.getByRole("button", { name: "Retry sync" }).click();
+  await expect(page.locator(".volume-display").getByText("3.000 m³", { exact: true })).toBeVisible();
 });
 
 test("independent reviewer returns, approves a new revision, and exports only approved rows", async ({ page, browser }) => {
@@ -83,14 +86,19 @@ test("independent reviewer returns, approves a new revision, and exports only ap
     await page.getByRole("combobox", { name: "Project", exact: true }).selectOption(projectId);
     await page.getByRole("combobox", { name: "Location", exact: true }).selectOption(locationId);
     await page.getByRole("combobox", { name: "BOQ item", exact: true }).selectOption(boqItemId);
+    await page.getByRole("button", { name: "Continue to capture" }).click();
     const marker = crypto.randomUUID();
     const transcript = "Length 4 m, width 5 m, thickness 150 mm. Test " + marker;
     await page.getByLabel("Original transcript").fill(transcript);
-    await page.getByRole("button", { name: "Save draft" }).click();
-    const capture = await page.getByRole("combobox", { name: "Open a saved draft" }).inputValue();
+    await page.getByRole("button", { name: "Extract measurement" }).click();
+    await expect(page.getByRole("heading", { name: "Measurement review and calculation" })).toBeVisible();
+    const drafts = page.getByRole("combobox", { name: "Open a saved draft" });
+    await expect(drafts).not.toHaveValue("");
+    const capture = await drafts.inputValue();
     await page.getByRole("button", { name: "Confirm measurement" }).click();
     await page.getByRole("button", { name: "Submit for review" }).click();
-    await expect(page.getByText("Revision 1 submitted for review.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Submitted for review" })).toBeVisible();
+    await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
 
     const history = "/api/v1/reviews?projectId=" + projectId + "&captureId=" + capture;
     const revision1 = (await (await reviewer.request.get(history)).json()).revisions[0].id;
@@ -100,7 +108,8 @@ test("independent reviewer returns, approves a new revision, and exports only ap
     await page.getByRole("button", { name: "Reload draft" }).click();
     await page.getByRole("button", { name: "Confirm measurement" }).click();
     await page.getByRole("button", { name: "Submit for review" }).click();
-    await expect(page.getByText("Revision 2 submitted for review.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Submitted for review" })).toBeVisible();
+    await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
 
     const revision2 = (await (await reviewer.request.get(history)).json()).revisions[0].id;
     const decisions = await Promise.all([

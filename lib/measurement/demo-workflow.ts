@@ -61,11 +61,15 @@ export function createDemoMeasurements(): DemoMeasurement[] {
   });
 }
 
-export function exportDemoCsv(measurements: DemoMeasurement[]) {
-  return approvedCsv(measurements.flatMap(({ revisions }) => revisions.flatMap((revision) => {
+export function demoApprovedLines(measurements: DemoMeasurement[]) {
+  return measurements.flatMap(({ revisions }) => revisions.flatMap((revision) => {
     const { assessment } = revision.snapshot;
     if (revision.decision?.status !== "approved" || !assessment.quantity) return [];
     return [{ id: revision.id, revision: revision.number, submitted_at: revision.submittedAt,
       approved_at: revision.decision.at, snapshot: { ...demoContext, exact: assessment.quantity.exact, ruleset: assessment.rulesetVersion } }];
-  })));
+  }));
+}
+
+export function exportDemoCsv(measurements: DemoMeasurement[]) {
+  return approvedCsv(demoApprovedLines(measurements));
 }

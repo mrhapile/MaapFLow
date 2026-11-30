@@ -8,9 +8,11 @@ Do not claim direct Wispr API integration, production speech accuracy, statutory
 
 ## Hackathon container check
 
-From a clean checkout with no `.env` file, run `docker compose up --build` and open [localhost:3000](http://localhost:3000). Choose **Try demo mode** and verify Riverside Tower, Level 2, and RCC Slab S-101 appear. The sample history includes pending, returned, and approved revisions. Use the typed example, clarify `cm`, verify **3.000 m³**, and submit. Switch roles to return it with a reason, correct it as Engineer, and approve the new revision as Reviewer. The approved CSV includes the new approved revision and excludes the older returned one.
+From a clean checkout with no `.env` file, run `docker compose up --build` and open [localhost:3000](http://localhost:3000). Choose **Try demo mode** and verify Riverside Tower, Level 2, and RCC Slab S-101 appear. The sample history includes pending, returned, and approved revisions. Select **Continue to capture**, choose **Use example**, then **Extract measurement**. Clarify `cm`, verify **3.000 m³**, confirm, and submit. Switch roles to return it with a reason, correct it as Engineer, and approve the new revision as Reviewer. Open **Export** to preview and download the approved CSV. It includes the new approved revision and excludes the older returned one.
 
-Keep `MAAPFLOW_DEMO` unset in production. The hackathon Compose file sets it explicitly and disables demo access whenever Supabase is configured. The demo loads synthetic state into browser memory. Real sign-in, storage, and review continue to use Supabase. Microphone transcription and AI extraction display **Key not set** in the demo.
+On the local development server, open [localhost:3000/login](http://localhost:3000/login) and select **Try demo mode** below **Sign in**. Both options work when the checkout has Supabase configured. To launch a separate development instance without Supabase configuration, run `npm run dev:demo` and open [localhost:3001](http://localhost:3001).
+
+Keep `MAAPFLOW_DEMO` unset in production. The hackathon Compose file sets it explicitly. Production builds only expose the demo when the flag is set and Supabase is absent. The demo loads synthetic state into browser memory. Real sign-in, storage, and review continue to use Supabase. The demo uses typed input and marks microphone transcription and AI extraction as unavailable.
 
 ## Phase 3 and 4 release run
 
