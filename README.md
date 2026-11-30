@@ -2,6 +2,16 @@
 
 MaapFlow turns construction measurements into structured, human-reviewed billing-support records. The MVP starts with one rectangular RCC slab workflow. Next.js and TypeScript serve the app, Supabase Auth and project membership control access, and Decimal arithmetic calculates quantities.
 
+## Hackathon quick start
+
+1. Run `docker compose up --build` from the repository root. Subsequent starts can use `docker compose up`.
+2. Open [http://localhost:3000](http://localhost:3000) and click **Try demo mode**. The demo starts with no `.env` file or credentials.
+3. As **Engineer**, choose **Use example**, save the draft, and supply `cm` for thickness. Confirm **3.000 m³** and submit. Switch to **Reviewer** to return it with a reason, then switch back to correct and submit a new revision. The reviewer can approve it and download the approved CSV.
+
+Optional settings from [.env.example](.env.example) are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for real sign-in, `SPEECH_PROVIDER` and `SPEECH_API_KEY` for direct transcription, and `LLM_PROVIDER` and `LLM_API_KEY` for AI extraction. Set the corresponding provider to `openai` when supplying a provider key.
+
+Compose enables the isolated demo when Supabase is absent. The demo keeps synthetic measurements and edits in memory until the page is reloaded or closed. For an authenticated deployment, configure Supabase. For the browser demo test, build and run `MAAPFLOW_DEMO=1 npm run test:e2e` with Chromium installed.
+
 ## Development sign-in
 
 The connected **development** Supabase project contains the Orchid Tower fixtures and these test-only accounts. Each account has a single role on that project. Use these credentials only with synthetic development data.

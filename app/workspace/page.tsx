@@ -6,6 +6,8 @@ import { createSpeechAdapter } from "@/lib/providers/speech";
 import { createLlmExtractionAdapter } from "@/lib/providers/llm";
 import CaptureWorkspace from "./workspace-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function WorkspacePage() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login?error=setup");

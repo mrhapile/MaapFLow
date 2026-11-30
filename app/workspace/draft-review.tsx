@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { measurementUnits } from "@/lib/measurement/parser";
 import type { DraftAssessment, FieldAssessment, draftMutationSchema } from "@/lib/measurement/intelligence";
@@ -15,7 +15,7 @@ export type Draft = {
 
 function FieldEditor({ field, save, busy, speechEnabled, transcribe }: {
   field: FieldAssessment; save: (correction: Extract<Mutation, { action: "correct" }>["correction"]) => void;
-  busy: boolean; speechEnabled: boolean; transcribe: (audio: Blob, key: string) => Promise<string>;
+  busy: boolean; speechEnabled: boolean; transcribe?: (audio: Blob, key: string) => Promise<string>;
 }) {
   const [value, setValue] = useState(field.value);
   const [unit, setUnit] = useState<string>(field.unit ?? "");
@@ -45,21 +45,22 @@ function FieldEditor({ field, save, busy, speechEnabled, transcribe }: {
       <label>Correction transcript<textarea value={spoken} onChange={(event) => setSpoken(event.target.value)} maxLength={1000}
         placeholder={field.name + " 150 millimetres"} required /></label>
       <p className="fine-print">Dictate into this field with Wispr or your device. Include the value and unit.</p>
-      {speechEnabled && <Microphone disabled={busy} uploadLabel="Transcribe correction" onUpload={async (audio, key) => setSpoken(await transcribe(audio, key))} />}
+      {speechEnabled && transcribe && <Microphone disabled={busy} uploadLabel="Transcribe correction" onUpload={async (audio, key) => setSpoken(await transcribe(audio, key))} />}
       <button disabled={busy}>Apply spoken correction</button>
     </form>}
   </div>;
 }
 
-export default function DraftReview({ draft, busy, speechEnabled, change, reload, transcribe, online, pending, submit }: {
+export default function DraftReview({ draft, busy, speechEnabled, change, reload, transcribe, online, pending, submit, quantityDetails }: {
   draft: Draft; busy: boolean; speechEnabled: boolean; change: (mutation: Mutation) => void;
   online: boolean; pending: boolean; submit: () => void;
-  reload: () => void; transcribe: (audio: Blob, key: string) => Promise<string>;
+  reload?: () => void; transcribe?: (audio: Blob, key: string) => Promise<string>;
+  quantityDetails?: ReactNode;
 }) {
   const { assessment, version } = draft;
   return <section className="panel draft-review">
     <div className="review-heading"><h2>Review measurement draft</h2>
-      <button className="button-secondary" onClick={reload} disabled={busy || !online}>Reload draft</button></div>
+      {reload && <button className="button-secondary" onClick={reload} disabled={busy || !online}>Reload draft</button>}</div>
     <details open><summary>Original transcript · {draft.source}</summary><div className="transcript">{draft.transcript}</div></details>
     {draft.reviewedTranscript !== undefined && <details open><summary>Engineer-edited transcript used for extraction</summary><div className="transcript">{draft.reviewedTranscript}</div></details>}
     {draft.warnings.filter((warning) => warning.startsWith("AI extraction")).map((warning) => <p key={warning} role="status">{warning}</p>)}
@@ -75,6 +76,7 @@ export default function DraftReview({ draft, busy, speechEnabled, change, reload
       {assessment.corrections.map((entry, index) => <li key={index}>{entry.name} · {entry.source} · {entry.value} {entry.unit} · “{entry.evidence}”</li>)}
     </ul></details>}
     {assessment.quantity && <div className="quantity"><strong>Volume {assessment.quantity.display} m³</strong>
+      {quantityDetails}
       {assessment.quantity.display !== assessment.quantity.exact && <p>Exact volume {assessment.quantity.exact} m³</p>}</div>}
     {assessment.confirmed ? <p className="status" role="status">Measurement confirmed</p> : draft.canEdit && <button
       disabled={busy || !assessment.quantity || !online || pending} onClick={() => change({ action: "confirm", version })}>Confirm measurement</button>}

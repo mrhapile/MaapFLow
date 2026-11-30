@@ -6,6 +6,12 @@ Demo script: engineer signs in -> selects Orchid Tower / location / RCC slab -> 
 
 Do not claim direct Wispr API integration, production speech accuracy, statutory approval, or physical-work verification unless independently demonstrated.
 
+## Hackathon container check
+
+From a clean checkout with no `.env` file, run `docker compose up --build` and open [localhost:3000](http://localhost:3000). Choose **Try demo mode** and verify Riverside Tower, Level 2, and RCC Slab S-101 appear. The sample history includes pending, returned, and approved revisions. Use the typed example, clarify `cm`, verify **3.000 m³**, and submit. Switch roles to return it with a reason, correct it as Engineer, and approve the new revision as Reviewer. The approved CSV includes the new approved revision and excludes the older returned one.
+
+Keep `MAAPFLOW_DEMO` unset in production. The hackathon Compose file sets it explicitly and disables demo access whenever Supabase is configured. The demo loads synthetic state into browser memory. Real sign-in, storage, and review continue to use Supabase. Microphone transcription and AI extraction display **Key not set** in the demo.
+
 ## Phase 3 and 4 release run
 
 1. Apply all migrations in order to an isolated development Supabase project and provision the development fixtures. Run both SQL permission suites, then run the Playwright suite.

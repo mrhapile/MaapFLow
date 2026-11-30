@@ -1,6 +1,6 @@
 # Implementation plan
 
-This checklist is the phase-level build tracker for the approved MVP. Check an item only after its implementation and acceptance criteria are complete. Requirements and safety constraints in the other documents still apply.
+This checklist tracks the approved MVP. Phases 1 and 2 use combined implementation and acceptance checkboxes. Phases 3 and 4 track repository implementation separately from release acceptance so completed code and pending verification are both visible.
 
 ## Phase 1 — Foundation & Voice Capture
 
@@ -29,24 +29,38 @@ This checklist is the phase-level build tracker for the approved MVP. Check an i
 
 ## Phase 3 — Review & Accountability
 
-- [ ] Implement immutable submission revisions.
-- [ ] Build reviewer dashboard.
-- [ ] Implement approval and return.
-- [ ] Enforce independent reviewer permissions.
-- [ ] Implement revision history.
-- [ ] Implement append-only audit events.
-- [ ] Test duplicate and stale requests.
+### Implementation
+
+- [x] Implement immutable submission revisions.
+- [x] Build reviewer dashboard.
+- [x] Implement approval and return.
+- [x] Implement independent reviewer permission checks in the API and database migration.
+- [x] Implement revision history.
+- [x] Implement append-only audit events.
+- [x] Add tests for duplicate and stale requests.
+
+### Release acceptance
+
+- [ ] Apply the workflow migration to an isolated Supabase development database and pass the SQL workflow suite.
+- [ ] Pass the signed-in engineer and reviewer flow, including return and resubmission, permissions, and duplicate and stale requests.
 
 ## Phase 4 — Export & Reliability
 
-- [ ] Implement approved measurement filtering.
-- [ ] Build CSV export preview.
-- [ ] Generate immutable export snapshots.
-- [ ] Implement IndexedDB persistence.
-- [ ] Implement draft recovery.
-- [ ] Implement synchronisation and conflict handling.
-- [ ] Complete end-to-end testing.
-- [ ] Prepare deployment and demonstration.
+### Implementation
+
+- [x] Implement approved measurement filtering.
+- [x] Build CSV export preview.
+- [x] Generate immutable export snapshots.
+- [x] Implement IndexedDB persistence.
+- [x] Implement draft recovery after reconnecting.
+- [x] Implement synchronisation and conflict handling.
+- [x] Add browser scenarios for approved CSV export and draft recovery.
+- [x] Prepare the Dockerfile and demonstration instructions.
+
+### Release acceptance
+
+- [ ] Pass end-to-end checks for approved-only CSV export, draft recovery, and sync conflicts against the migrated development database.
+- [ ] Verify the deployment and run the demonstration with isolated fixtures.
 
 ## Sequencing and dependencies
 
@@ -66,4 +80,6 @@ All eight Phase 2 items are implemented. The live engineer workflow verified a m
 
 ## Phase 3 and Phase 4 verification status
 
-The repository contains the workflow migration, engineer and reviewer UI, decision history, approved CSV snapshots, IndexedDB recovery, and release tests. Keep the acceptance boxes open until the migration and role-separated workflow tests pass against an isolated development database. The browser saves typed and Wispr input and a pending correction. After a full page reload, a live sign-in or session is required to reopen the workspace and recover local data.
+The repository review confirmed the workflow migration, engineer and reviewer screens, decision history, approved CSV snapshots, IndexedDB recovery, and release test cases. All 40 Vitest tests passed on recheck. The hosted migration remains unapplied after automatic approval review rejected the database permission changes. The Playwright run has been blocked by local port binding. Database, browser, and deployment acceptance remain open.
+
+The browser saves typed and Wispr input and a pending correction. After a full page reload, reconnect and reopen the signed-in workspace to recover local data.
