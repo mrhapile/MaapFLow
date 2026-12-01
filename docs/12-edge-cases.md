@@ -6,7 +6,7 @@
 | Ambiguous Hinglish phrase | Present candidate and transcript evidence for confirmation. |
 | Parser/LLM conflict | Flag conflict; user resolves explicitly. |
 | Speech failure | Preserve editable input and allow retry/manual typing. |
-| Offline | Save encrypted/local draft state where feasible; expose sync status. |
+| Offline | Save account-scoped text or a pending correction in this browser's IndexedDB; show sync status and handle conflicts on reconnect. This storage is not encrypted by MaapFlow. |
 | Duplicate retry | Reuse idempotency key; return original result. |
 | Stale review | Reject if revision/status changed; reload. |
 | Unauthorized URL/API access | Return 403 without leaking project data. |

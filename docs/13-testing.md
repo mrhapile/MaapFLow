@@ -2,9 +2,23 @@
 
 Use Vitest for units/services and Playwright for role-separated end-to-end flows. Use fixtures for audio/transcripts and a fake adapter in automated tests; never require live paid providers in CI.
 
+## Evidence status (1 December 2026)
+
+| Check | Result | Limit |
+|---|---|---|
+| `npm test` | 45 tests passed in 12 files. | Unit/contract tests use fixtures and mocked provider calls. |
+| `npm run typecheck` | Passed. | Does not validate deployed behavior. |
+| Signed-in Phase 1/2 walkthrough | Engineer captured, clarified, confirmed, reopened, corrected; reviewer was denied capture. | This is a prior manual development-browser check, not the full Phase 3/4 suite. |
+| Phase 3/4 SQL permission suite | Test file exists. | Pending application of workflow migration and execution against an isolated development database. |
+| Signed-in Phase 3/4 Playwright suite | Scenarios exist. | Prior run blocked by local port binding; full run remains pending. |
+| Credential-free demo | Demo logic and browser scenarios exist. | In-memory synthetic actors do not prove authenticated authorization. |
+| Live speech and LLM | Adapter contract tests pass with mocks. | Live provider smoke tests pending configuration and budget. |
+
+The [functional matrix](04-functional-requirements.md) links each requirement to its implementation and evidence. Do not promote a defined test scenario to a passed test.
+
 Must cover: role and project denial; text/Wispr/audio capture contracts; English/Hinglish extraction; missing-unit prompt; conversion and Decimal volume; corrections/revision immutability; independent approval; return reason; export filtering; offline recovery; duplicate submissions; RLS/handler access denial; accessibility of status and controls.
 
-Release gate: the complete engineer-to-approved-CSV path passes, blocked states cannot bypass review, and no demo fixture appears in production configuration.
+Release gate: the complete authenticated engineer-to-approved-CSV path passes against a migrated database, blocked states cannot bypass review, and no demo fixture appears in production configuration.
 
 ## Phase 1 and Phase 2 verification
 

@@ -24,6 +24,8 @@ Earlier FastAPI/Python proposals are superseded by ADR-002. Earlier Wispr-only w
 
 ## Blocker status
 
+Implemented code and a credential-free synthetic demo do not close the hosted release checks. See [testing](13-testing.md) for the evidence status as of 1 December 2026. Documentation changes clarify status and do not expand the four-phase MVP or create a new product decision.
+
 | ID | Blocker | Why it matters |
 |---|---|---|
 | B01 | Enable and smoke-test live speech | ADR-009 records the provider and recording policy. A server-side API key and a successful live test are pending. |

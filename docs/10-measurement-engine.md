@@ -4,7 +4,7 @@ Initial supported item: rectangular RCC slab.
 
 `volume_m3 = length_m × width_m × thickness_m`
 
-Inputs must be finite positive Decimal values with an explicit unit. Convert to canonical metres before multiplication; preserve entered value/unit and conversion evidence. Do not use binary floating point for stored or approval values. Phase 2 recomputes volume on the server from validated draft inputs. Round the display to three decimal places, half up, and show the exact value when it differs. Phase 3 will snapshot inputs and exact volume when submitting a revision.
+Inputs must be finite positive Decimal values with an explicit unit. Convert to canonical metres before multiplication; preserve entered value/unit and conversion evidence. Do not use binary floating point for stored or approval values. Phase 2 recomputes volume on the server from validated draft inputs. Round the display to three decimal places, half up, and show the exact value when it differs. The Phase 3 workflow migration snapshots inputs and exact volume on submission; authenticated release verification of that migration remains pending.
 
 Example: `14.5 m × 3 m × 0.15 m = 6.525 m³`.
 

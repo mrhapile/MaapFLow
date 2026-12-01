@@ -2,7 +2,11 @@
 
 ## Objective
 
-Reduce transcription and arithmetic errors when a site engineer records an RCC rectangular-slab measurement. Produce a reviewable billing-support record, not a certified bill.
+Reduce transcription, missing-unit, and arithmetic errors when a site engineer records an RCC rectangular-slab measurement. Turn source words into a reviewable billing-support record with visible evidence and a human decision. This does not certify a bill or prove what was physically built.
+
+## Example outcome
+
+An engineer enters `Length 4 m, width 5 m, thickness 15`. MaapFlow retains the text and asks for the thickness unit. If the engineer confirms `cm`, the validated inputs become `4 m × 5 m × 0.15 m = 3.000 m³`. The engineer confirms and submits; an assigned, independent reviewer can return or approve the immutable revision. Only an approved revision can be exported.
 
 ## Users
 
@@ -13,7 +17,7 @@ Reduce transcription and arithmetic errors when a site engineer records an RCC r
 
 ## Success condition
 
-An authorised engineer captures a measurement, resolves ambiguity, confirms the calculated volume, submits it, and an authorised reviewer approves it for CSV export.
+An authorised engineer captures a measurement, resolves ambiguity, confirms the server-calculated volume, and submits it. An authorised independent reviewer approves it for CSV export. Missing units, stale edits, and unauthorised actions must stop the flow with a clear explanation.
 
 ## Non-negotiable rules
 

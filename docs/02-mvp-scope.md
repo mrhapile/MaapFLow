@@ -11,3 +11,7 @@ ERP, payments, GST, inventory, labour, government integrations, multi-discipline
 ## Scope guard
 
 New work must map to one of the four approved phases in `14-implementation-plan.md`. Otherwise it needs a decision-log entry.
+
+## Demonstration boundary
+
+The credential-free Riverside Tower demo uses synthetic data and in-memory role switching. It demonstrates the product journey and deterministic rules; it does not establish real authentication or persistent review. The authenticated Orchid Tower path uses Supabase Auth, project membership, RLS, and server checks. Provider-dependent audio and AI are disabled by default and are unavailable in the credential-free demo. Keep these paths distinct in every evaluation claim.

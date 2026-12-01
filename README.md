@@ -1,6 +1,18 @@
 # MaapFlow
 
-MaapFlow turns construction measurements into structured, human-reviewed billing-support records. The MVP starts with one rectangular RCC slab workflow. Next.js and TypeScript serve the app, Supabase Auth and project membership control access, and Decimal arithmetic calculates quantities.
+MaapFlow turns a site engineer's spoken or typed rectangular RCC slab measurement into a traceable, human-reviewed billing-support record. The engineer selects a project, location, and BOQ item, reviews extracted dimensions, supplies any missing units, checks the exact volume, and submits a revision. A separate reviewer can return or approve it. Only approved revisions enter a CSV export. This is a focused MVP for one measurement type, not a certified bill or a verification of physical construction.
+
+## What to evaluate
+
+| Question | Evidence |
+|---|---|
+| Does missing information block a wrong quantity? | Enter `Length 4 m, width 5 m, thickness 15`; MaapFlow asks for the thickness unit before calculating or confirming. See [measurement rules](docs/10-measurement-engine.md). |
+| Is AI allowed to decide quantities or approvals? | The parser and optional model propose evidence-backed fields; server validation and Decimal arithmetic calculate the quantity, and an independent reviewer decides. See [voice pipeline](docs/09-voice-ai-pipeline.md) and [security](docs/11-security.md). |
+| Are edits and decisions traceable? | The original transcript and correction evidence remain available. Submitted revisions and review/audit events are immutable in the workflow schema. See [database schema](docs/07-database-schema.md). |
+| Can an unapproved result reach CSV? | The demo and workflow code filter export snapshots to approved revisions; [CSV tests](tests/csv.test.ts) cover exact values and spreadsheet-safe escaping. |
+| What has actually been verified? | See the [requirement-to-evidence matrix](docs/04-functional-requirements.md) and [test status](docs/13-testing.md), including outstanding hosted release checks. |
+
+**Current status:** The credential-free synthetic demo runs the capture-to-approved-CSV story. Authenticated capture and Phase 2 correction/confirmation were checked with development users. Review/export code, migrations, and automated tests exist, but the Phase 3/4 migration, full signed-in browser flow, and deployment acceptance remain open. Paid speech and LLM adapters have mocked test coverage; live provider smoke tests remain open. The demo's role selector simulates two actors and is not a substitute for authenticated permissions.
 
 ## Hackathon quick start
 
@@ -21,12 +33,7 @@ MAAPFLOW_DEMO=1 npm run test:e2e
 
 ## Development sign-in
 
-The connected **development** Supabase project contains the Orchid Tower fixtures and these test-only accounts. Each account has a single role on that project. Use these credentials only with synthetic development data.
-
-| Role | Email | Password |
-|---|---|---|
-| Site engineer | `engineer@maapflow.local` | `MaapFlow-Engineer-7k2!` |
-| Reviewer | `reviewer@maapflow.local` | `MaapFlow-Reviewer-4v8!` |
+The connected **development** Supabase project contains Orchid Tower fixtures and separate engineer and reviewer test accounts. Each account has a single role on that project. The fixture emails are `engineer@maapflow.local` and `reviewer@maapflow.local`; obtain credentials from the development environment owner. Do not reuse test credentials or fixtures with real project data. The current browser tests contain fixture credentials, so rotate them before sharing the repository beyond the intended development team.
 
 1. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The existing checkout already points to its development project. Use the values from your own project when setting up another checkout.
 2. For a separate development database, apply the migrations in filename order, create the two test users with confirmed emails through Supabase Auth, then manually apply [the local fixture](supabase/seed.local.sql).
@@ -45,7 +52,7 @@ Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. Develo
 
 For the signed-in browser suite, build first, install Chromium with `npx playwright install chromium`, and run `npm run test:e2e` against the development fixtures. Playwright starts the production build on port 3100, so the dev server can stay on port 3000. The suite covers account separation, clarification, correction, confirmation, and draft reload. Use [the SQL permission suite](supabase/tests/phase1_phase2_permissions.sql) to verify RLS, capture history protections, stale writes, and rate limits on a development database.
 
-See the [implementation checklist](docs/14-implementation-plan.md) for the remaining acceptance checks and the [decision log](docs/16-decision-log.md) for open decisions.
+See the [implementation checklist](docs/14-implementation-plan.md) for the remaining acceptance checks and the [decision log](docs/16-decision-log.md) for authoritative decisions and open blockers.
 
 ## Review, export, and draft recovery
 

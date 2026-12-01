@@ -80,6 +80,6 @@ All eight Phase 2 items are implemented. The live engineer workflow verified a m
 
 ## Phase 3 and Phase 4 verification status
 
-The repository review confirmed the workflow migration, engineer and reviewer screens, decision history, approved CSV snapshots, IndexedDB recovery, and release test cases. All 40 Vitest tests passed on recheck. The hosted migration remains unapplied after automatic approval review rejected the database permission changes. The Playwright run has been blocked by local port binding. Database, browser, and deployment acceptance remain open.
+The repository review confirmed the workflow migration, engineer and reviewer screens, decision history, approved CSV snapshots, IndexedDB recovery, and release test cases. On 1 December 2026, all 45 Vitest tests and TypeScript typecheck passed. The hosted migration remains unapplied after automatic approval review rejected the database permission changes. The prior Playwright run was blocked by local port binding. Database, signed-in browser, and deployment acceptance remain open.
 
 The browser saves typed and Wispr input and a pending correction. After a full page reload, reconnect and reopen the signed-in workspace to recover local data.

@@ -2,7 +2,16 @@
 
 Deploy a Docker-compatible Next.js application with environment configuration for Supabase, database, speech provider, LLM provider, and object storage only where approved. Use a non-production Supabase project and seeded demo users. Never embed secrets in the client or repository.
 
-Demo script: engineer signs in -> selects Orchid Tower / location / RCC slab -> dictates or types an ambiguous thickness -> resolves unit -> sees 6.525 m³ -> confirms/submits -> reviewer signs in separately -> verifies evidence and approves -> exports approved CSV.
+## Five-minute evaluation path
+
+1. From a clean checkout, run `docker compose up --build`, open `http://localhost:3000`, and choose **Try demo mode**. No API key or Supabase account is required.
+2. As Engineer, choose **Use example** and extract. The missing thickness unit blocks confirmation. Supply `cm`, inspect the source evidence and `3.000 m³`, then confirm and submit.
+3. Switch to Reviewer, return the revision with a reason, then switch back to Engineer, correct and resubmit. Reviewer approval permits an approved CSV download. Check that the returned revision is excluded.
+4. For the authenticated release evaluation, apply migrations to an isolated development Supabase project and run the SQL and signed-in browser suites below. This step remains pending; demo role switching cannot stand in for it.
+
+Evidence map: [requirements](04-functional-requirements.md), [architecture boundary](06-system-architecture.md), [test status](13-testing.md), and [open blockers](16-decision-log.md).
+
+Authenticated demo script after release checks: engineer signs in -> selects Orchid Tower / location / RCC slab -> dictates or types an ambiguous thickness -> resolves unit -> sees 6.525 m³ -> confirms/submits -> reviewer signs in separately -> verifies evidence and approves -> exports approved CSV.
 
 Do not claim direct Wispr API integration, production speech accuracy, statutory approval, or physical-work verification unless independently demonstrated.
 
